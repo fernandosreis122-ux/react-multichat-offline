@@ -1,16 +1,19 @@
 # Chat Offline
 
-Aplicação de chat em janela única onde o usuário envia mensagens alternando entre dois remetentes: **usuário** (alinhado à direita) e **robô** (alinhado à esquerda). O histórico vive apenas em memória (React state) — ao recarregar a página, as mensagens são perdidas.
+Aplicação de chat offline com múltiplas conversas. Cada conversa mantém seu próprio histórico, e o usuário pode alternar entre dois remetentes: **usuário** (alinhado à direita) e **robô** (alinhado à esquerda). As conversas são salvas no `localStorage` do navegador e continuam disponíveis após recarregar a página.
 
 ## Funcionalidades
 
-- **Histórico em memória** — mensagens ordenadas cronologicamente, sem persistência
+- **Múltiplas conversas** — crie, selecione e exclua conversas pela sidebar
+- **Histórico persistente** — conversas e mensagens são salvas no `localStorage` usando Zustand; somente `conversations` é persistido
+- **Seleção não persistente** — após recarregar a página, selecione uma conversa para continuar; remetente e conversa ativa não são salvos
+- **Sidebar responsiva** — painel fixo em telas maiores e menu lateral em dispositivos móveis
 - **Dois remetentes** — toggle no input alterna quem envia a próxima mensagem (padrão: usuário)
-- **Layout responsivo** — container centralizado (`max-w-2xl`) em fundo marrom claro
+- **Envio contextual** — o campo de mensagem fica desabilitado até criar ou selecionar uma conversa; mensagens podem ter até 2.000 caracteres
 - **Input fixo no rodapé** — card branco permanece visível durante o scroll do histórico
 - **Textarea dinâmico** — altura ajusta conforme o conteúdo (mín. 1 linha, máx. ~6 linhas)
 - **Atalhos de teclado** — `Enter` envia; `Shift + Enter` insere quebra de linha
-- **Estado vazio** — mensagem indicativa quando não há mensagens
+- **Estados vazios** — orientações quando ainda não há conversas ou mensagens
 - **Auto-scroll** — rola automaticamente para a última mensagem ao enviar
 - **Modo robô** — borda roxa no card de input quando o remetente ativo é o robô
 
@@ -22,6 +25,7 @@ Aplicação de chat em janela única onde o usuário envia mensagens alternando 
 | [React 19](https://react.dev/) | UI e estado |
 | [TypeScript](https://www.typescriptlang.org/) | Tipagem estática |
 | [Tailwind CSS 4](https://tailwindcss.com/) | Estilização |
+| [Zustand](https://zustand.docs.pmnd.rs/) | Estado global e persistência das conversas |
 | [Oxlint](https://oxc.rs/docs/guide/usage/linter) | Lint |
 
 ## Como executar
@@ -45,23 +49,31 @@ npm run lint
 
 ## Uso
 
-1. Digite uma mensagem no campo de texto na parte inferior da tela.
-2. Use o toggle à esquerda para alternar entre **Usuário** e **Robô** antes de enviar.
-3. Envie com `Enter` ou pelo botão à direita (desabilitado quando o campo está vazio).
-4. Mensagens do usuário aparecem alinhadas à direita; mensagens do robô, à esquerda.
+1. Crie uma conversa pelo botão **Nova conversa** na sidebar.
+2. Selecione uma conversa na lista para abrir seu histórico; conversas podem ser excluídas pela própria lista.
+3. Digite uma mensagem no campo na parte inferior. Use o toggle à esquerda para alternar entre **Usuário** e **Robô**.
+4. Envie com `Enter` ou pelo botão à direita; use `Shift + Enter` para inserir uma quebra de linha.
+5. As mensagens do usuário aparecem alinhadas à direita e as do robô, à esquerda. O histórico é salvo automaticamente no navegador.
 
 ## Estrutura do projeto
 
 ```
 src/
 ├── types/
+│   ├── conversation.ts     # Conversation
 │   └── message.ts          # Sender, Message
+├── stores/
+│   └── chatStore.ts        # Conversas, mensagens e estado do chat
 ├── components/
-│   ├── Chat.tsx            # Estado e orquestração do layout
-│   ├── MessageList.tsx     # Lista, estado vazio e auto-scroll
+│   ├── Chat.tsx            # Layout e menu mobile
+│   ├── Sidebar.tsx         # Lista e criação de conversas
+│   ├── SidebarItem.tsx     # Seleção e exclusão de conversa
+│   ├── MobileMenuButton.tsx # Botão para abrir o menu mobile
+│   ├── MessageList.tsx     # Lista, estados vazios e auto-scroll
 │   ├── MessageBubble.tsx   # Bolha individual
-│   ├── ChatInput.tsx       # Card fixo: toggle + textarea + enviar
-│   └── SenderToggle.tsx    # Alternância usuário/robô
+│   ├── ChatInput.tsx       # Toggle, textarea e envio
+│   ├── SenderToggle.tsx    # Alternância usuário/robô
+│   └── icons.tsx           # Ícones da interface
 ├── App.tsx                 # Renderiza <Chat />
 └── index.css               # Import do Tailwind
 ```
@@ -76,16 +88,20 @@ type Message = {
   text: string
   sender: Sender
 }
+
+type Conversation = {
+  id: string
+  messages: Message[]
+}
 ```
 
 ## Fora de escopo
 
-- Persistência (localStorage, backend, etc.)
-- Autenticação
-- Edição ou exclusão de mensagens
-- Horários, rótulos de remetente ou cabeçalho do chat
-- Markdown, anexos ou formatação rica (apenas texto plano)
+- Sincronização entre dispositivos ou armazenamento em backend
+- Autenticação e contas de usuário
+- Edição ou exclusão de mensagens individuais
+- Horários e formatação rica, como Markdown ou anexos
 
 ## Documentação
 
-Especificação completa do produto: [.docs/prd.md](.docs/prd.md)
+Especificação do produto: [.docs/features/multi-chat/prd.md](.docs/features/multi-chat/prd.md)
