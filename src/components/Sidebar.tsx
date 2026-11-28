@@ -1,25 +1,14 @@
+import { useCallback, useEffect, useRef } from 'react'
 import { useChatStore } from '../stores/chatStore'
+import { PlusIcon } from './icons'
 import SidebarItem from './SidebarItem'
 
-function PlusIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className="h-4 w-4"
-      aria-hidden="true"
-    >
-      <path
-        fillRule="evenodd"
-        d="M12 3.75a.75.75 0 0 1 .75.75v6.75h6.75a.75.75 0 0 1 0 1.5h-6.75v6.75a.75.75 0 0 1-1.5 0v-6.75H4.5a.75.75 0 0 1 0-1.5h6.75V4.5a.75.75 0 0 1 .75-.75Z"
-        clipRule="evenodd"
-      />
-    </svg>
-  )
+type SidebarProps = {
+  open: boolean
+  onClose: () => void
 }
 
-export default function Sidebar() {
+function SidebarContent({ onClose }: { onClose: () => void }) {
   const conversations = useChatStore((state) => state.conversations)
   const activeConversationId = useChatStore(
     (state) => state.activeConversationId,
@@ -28,12 +17,30 @@ export default function Sidebar() {
   const selectConversation = useChatStore((state) => state.selectConversation)
   const deleteConversation = useChatStore((state) => state.deleteConversation)
 
+  const handleSelect = useCallback(
+    (id: string) => {
+      selectConversation(id)
+      onClose()
+    },
+    [selectConversation, onClose],
+  )
+
+  const handleDelete = useCallback(
+    (id: string) => {
+      deleteConversation(id)
+    },
+    [deleteConversation],
+  )
+
   return (
-    <aside className="hidden h-dvh w-72 shrink-0 flex-col border-r border-stone-300 bg-stone-100 md:flex">
+    <>
       <div className="border-b border-stone-300 p-3">
         <button
           type="button"
-          onClick={createConversation}
+          onClick={() => {
+            createConversation()
+            onClose()
+          }}
           className="flex w-full items-center justify-center gap-2 rounded-lg bg-stone-800 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-stone-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-500"
         >
           <PlusIcon />
@@ -47,12 +54,56 @@ export default function Sidebar() {
               key={conversation.id}
               conversation={conversation}
               isActive={conversation.id === activeConversationId}
-              onSelect={() => selectConversation(conversation.id)}
-              onDelete={() => deleteConversation(conversation.id)}
+              onSelect={handleSelect}
+              onDelete={handleDelete}
             />
           ))}
         </ul>
       </div>
-    </aside>
+    </>
+  )
+}
+
+export default function Sidebar({ open, onClose }: SidebarProps) {
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (open) panelRef.current?.focus()
+  }, [open])
+
+  return (
+    <>
+      <aside className="hidden h-dvh w-72 shrink-0 flex-col border-r border-stone-300 bg-stone-100 md:flex">
+        <SidebarContent onClose={onClose} />
+      </aside>
+
+      <div
+        className={`fixed inset-0 z-40 md:hidden ${
+          open ? '' : 'pointer-events-none'
+        }`}
+        inert={!open}
+      >
+        <div
+          className={`absolute inset-0 bg-black/40 transition-opacity duration-200 ${
+            open ? 'opacity-100' : 'opacity-0'
+          }`}
+          onClick={onClose}
+          aria-hidden="true"
+        />
+        <div
+          ref={panelRef}
+          id="mobile-conversations-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Conversas"
+          tabIndex={-1}
+          className={`absolute inset-y-0 left-0 flex w-72 flex-col border-r border-stone-300 bg-stone-100 pt-14 shadow-xl transition-transform duration-200 ease-out focus:outline-none ${
+            open ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          <SidebarContent onClose={onClose} />
+        </div>
+      </div>
+    </>
   )
 }

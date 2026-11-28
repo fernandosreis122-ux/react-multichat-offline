@@ -2,6 +2,13 @@ import { create } from 'zustand'
 import type { Conversation } from '../types/conversation'
 import type { Message, Sender } from '../types/message'
 
+function createId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+}
+
 type ChatState = {
   conversations: Conversation[]
   activeConversationId: string | null
@@ -21,7 +28,7 @@ export const useChatStore = create<ChatState>()((set) => ({
   createConversation: () =>
     set((state) => {
       const conversation: Conversation = {
-        id: crypto.randomUUID(),
+        id: createId(),
         messages: [],
       }
 
@@ -32,9 +39,17 @@ export const useChatStore = create<ChatState>()((set) => ({
     }),
 
   selectConversation: (id) =>
-    set(() => ({
-      activeConversationId: id,
-    })),
+    set((state) => {
+      const exists = state.conversations.some(
+        (conversation) => conversation.id === id,
+      )
+
+      if (!exists) {
+        return state
+      }
+
+      return { activeConversationId: id }
+    }),
 
   deleteConversation: (id) =>
     set((state) => ({
@@ -50,11 +65,11 @@ export const useChatStore = create<ChatState>()((set) => ({
       const activeId = state.activeConversationId
 
       if (text.trim() === '' || activeId === null) {
-        return {}
+        return state
       }
 
       const message: Message = {
-        id: crypto.randomUUID(),
+        id: createId(),
         text,
         sender: state.sender,
       }

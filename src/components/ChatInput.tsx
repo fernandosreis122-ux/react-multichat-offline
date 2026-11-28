@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useChatStore } from '../stores/chatStore'
 import SenderToggle from './SenderToggle'
 
@@ -34,13 +35,17 @@ export default function ChatInput() {
     }
   }
 
+  useEffect(() => {
+    resetTextarea()
+  }, [activeConversationId])
+
   function handleSend() {
     if (disabled || text.trim() === '') return
     addMessage(text)
     resetTextarea()
   }
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+  function handleKeyDown(event: ReactKeyboardEvent<HTMLTextAreaElement>) {
     if (event.nativeEvent.isComposing) return
 
     if (event.key.toLowerCase() === 'enter' && !event.shiftKey) {
@@ -73,6 +78,8 @@ export default function ChatInput() {
             }}
             onKeyDown={handleKeyDown}
             disabled={disabled}
+            aria-label="Mensagem"
+            maxLength={2000}
             placeholder="Digite uma mensagem..."
             rows={1}
             className="max-h-36 min-h-10 flex-1 resize-none bg-transparent px-1 py-2 text-stone-800 placeholder:text-stone-400 focus:outline-none disabled:cursor-not-allowed"
